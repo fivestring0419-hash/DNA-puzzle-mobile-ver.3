@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>DNA → RNA → 단백질 퍼즐 게임</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            touch-action: none;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            overflow: hidden;
+            width: 100vw;
+            height: 100vh;
+        }
+
+        #startScreen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        #startScreen h1 {
+            color: white;
+            font-size: 6vw;
+            margin-bottom: 3vh;
+            text-align: center;
+            padding: 0 5vw;
+        }
+
+        #startScreen p {
+            color: white;
+            font-size: 3.5vw;
+            margin-bottom: 5vh;
+            text-align: center;
+            padding: 0 5vw;
+        }
+
+        #startButton {
+            padding: 3vh 8vw;
+            font-size: 5vw;
+            background: white;
+            color: #667eea;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: bold;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            transition: transform 0.2s;
+        }
+
+        #startButton:active {
+            transform: scale(0.95);
+        }
+
+        #gameContainer {
+            display: none;
+            width: 100vw;
+            height: 100vh;
+            position: relative;
+        }
+
+        #timer {
+            position: absolute;
+            top: 1vh;
+            right: 1vw;
+            color: white;
+            font-size: 3vw;
+            font-weight: bold;
+            background: rgba(0,0,0,0.3);
+            padding: 0.5vh 1.5vw;
+            border-radius: 8px;
+            z-index: 100;
+        }
+
+        #score {
+            position: absolute;
+            top: 1vh;
+            left: 1vw;
+            color: white;
+            font-size: 3vw;
+            font-weight: bold;
+            background: rgba(0,0,0,0.3);
+            padding: 0.5vh 1.5vw;
+            border-radius: 8px;
+            z-index: 100;
+        }
+
+        #round {
+            position: absolute;
+            top: 5vh;
+            left: 50%;
+            transform: translateX(-50%);
+            color: white;
+            font-size: 3vw;
+            font-weight: bold;
+            background: rgba(0,0,0,0.3);
+            padding: 0.5vh 2vw;
+            border-radius: 8px;
+            z-index: 100;
+        }
+
+        #mainArea {
+            position: absolute;
+            left: 16vw;
+            top: 10vh;
+            width: 60vw;
+            height: 86vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+            gap: 1vh;
+        }
+
+        #puzzleArea {
+            position: absolute;
+            left: 0.5vw;
+            top: 10vh;
+            width: 15vw;
+            height: 86vh;
+            background: rgba(255,255,255,0.2);
+            border-radius: 8px;
+            padding: 0.5vh 0.3vw;
+            overflow-y: auto;
+        }
+
+        #codonTable {
+            position: absolute;
+            right: 0.5vw;
+            top: 10vh;
+            width: 23vw;
+            height: 86vh;
+            background: rgba(255,255,255,0.9);
+            border-radius: 8px;
+            padding: 0.5vh 0.5vw;
+            overflow-y: auto;
+            font-size: 1.6vw;
+        }
+
+        .puzzle-piece {
+            background: #4CAF50;
+            color: white;
+            padding: 0.5vh 1vw;
+            margin: 0.3vh 0;
+            border-radius: 5px;
+            cursor: move;
+            text-align: center;
+            font-weight: bold;
+            font-size: 2.5vw;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+            user-select: none;
+        }
+
+        .puzzle-piece.protein {
+            background: #FF9800;
+            font-size: 2vw;
+        }
+
+        .dna-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-bottom: 0.3vh;
+        }
+
+        .dna-strand {
+            display: flex;
+            gap: 0.5vw;
+            margin: 0.15vh 0;
+        }
+
+        .base {
+            width: 4.2vw;
+            height: 4vh;
+            background: #4CAF50;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 6px;
+            font-weight: bold;
+            font-size: 2.5vw;
+            position: relative;
+        }
+
+        .base.blank {
+            background: rgba(255,255,255,0.3);
+            border: 2px dashed white;
+        }
+
+        .base.filled {
+            background: #4CAF50;
+        }
+
+        .base.selectable {
+            cursor: pointer;
+            border: 3px solid transparent;
+        }
+
+        .base.selected {
+            border: 3px solid yellow;
+            box-shadow: 0 0 10px yellow;
+        }
+
+        .rna-container {
+            display: flex;
+            gap: 0.5vw;
+            justify-content: center;
+            margin: 0.3vh 0;
+        }
+
+        .protein-container {
+            display: flex;
+            gap: 1vw;
+            justify-content: center;
+            margin-top: 0.3vh;
+        }
+
+        .protein {
+            width: 12vw;
+            height: 4.5vh;
+            background: #FF9800;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 6px;
+            font-weight: bold;
+            font-size: 2.2vw;
+        }
+
+        .protein.blank {
+            background: rgba(255,255,255,0.3);
+            border: 2px dashed white;
+        }
+
+        .protein.filled {
+            background: #FF9800;
+        }
+
+        #completeButton {
+            margin-top: 2vh;
+            padding: 1vh 4vw;
+            font-size: 3vw;
+            background: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 20px;
+            cursor: pointer;
+            font-weight: bold;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+            align-self: center;
+        }
+
+        #completeButton:active {
+            transform: scale(0.95);
+        }
+
+        .label {
+            color: white;
+            font-size: 2.5vw;
+            font-weight: bold;
+            margin-bottom: 0.2vh;
+            text-align: center;
+        }
+
+        .dragging {
+            opacity: 0.5;
+            position: fixed;
+            z-index: 1000;
+            pointer-events: none;
+        }
+
+        #message {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            padding: 4vh 6vw;
+            border-radius: 15px;
+            font-size: 5vw;
+            font-weight: bold;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+            z-index: 2000;
+            display: none;
+        }
+
+        #message.success {
+            color: #4CAF50;
+        }
+
+        #message.error {
+            color: #f44336;
+        }
+
+        .codon-entry {
+            margin: 0.3vh 0;
+            padding: 0.3vh 0.2vw;
+            background: rgba(102, 126, 234, 0.1);
+            border-radius: 3px;
+            line-height: 1.2;
+        }
+
+        .codon-entry strong {
+            color: #667eea;
+            font-size: 1.8vw;
+        }
+    </style>
+</head>
+<body>
+    <div id="startScreen">
+        <h1>DNA → RNA → 단백질<br>퍼즐 게임</h1>
+        <p>유전자의 중심 원리를 학습하세요!</p>
+        <button id="startButton">게임 시작</button>
+    </div>
+
+    <div id="gameContainer">
+        <div id="timer">00:00</div>
+        <div id="score">점수: 10000</div>
+        <div id="round">라운드 1/3</div>
+
+        <div id="puzzleArea"></div>
+
+        <div id="mainArea">
+            <div>
+                <div class="label">DNA (이중 가닥)</div>
+                <div id="dnaContainer" class="dna-container"></div>
+            </div>
+
+            <div>
+                <div class="label">RNA (단일 가닥)</div>
+                <div id="rnaContainer" class="rna-container"></div>
+            </div>
+
+            <div>
+                <div class="label">단백질</div>
+                <div id="proteinContainer" class="protein-container"></div>
+            </div>
+
+            <button id="completeButton">완료</button>
+        </div>
+
+        <div id="codonTable"></div>
+    </div>
+
+    <div id="message"></div>
+
+    <script src="game.js"></script>
+</body>
+</html>
